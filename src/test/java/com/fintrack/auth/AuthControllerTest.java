@@ -31,18 +31,30 @@ class AuthControllerTest {
     private ObjectMapper objectMapper;
 
     @Test
-    @DisplayName("Should successfully complete full register to login flow")
+    @DisplayName("Should successfully complete full register to 2FA to login flow")
     void fullAuthFlow() throws Exception {
         // 1. Register
         RegisterRequest registerRequest = new RegisterRequest("flow@example.com", "secure123");
         
-        mockMvc.perform(post("/api/auth/register")
+        String registerResponseJson = mockMvc.perform(post("/api/auth/register")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(registerRequest)))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.token").isNotEmpty());
+                .andExpect(jsonPath("$.requires2FA").value(true))
+                .andExpect(jsonPath("$.demoCode").isNotEmpty())
+                .andReturn().getResponse().getContentAsString();
 
-        // 2. Login
+        String demoCode = objectMapper.readTree(registerResponseJson).get("demoCode").asText();
+
+        // 2. Verify 2FA
+        com.fintrack.auth.dto.Verify2faRequest verifyRequest = new com.fintrack.auth.dto.Verify2faRequest("flow@example.com", demoCode);
+        mockMvc.perform(post("/api/auth/verify-2fa")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(verifyRequest)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.verified").value(true));
+
+        // 3. Login
         LoginRequest loginRequest = new LoginRequest("flow@example.com", "secure123");
         
         mockMvc.perform(post("/api/auth/login")
@@ -58,17 +70,24 @@ class AuthControllerTest {
         // 1. Register
         RegisterRequest registerRequest = new RegisterRequest("fail@example.com", "secure123");
         
-        mockMvc.perform(post("/api/auth/register")
+        String registerResponseJson = mockMvc.perform(post("/api/auth/register")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(registerRequest)))
-                .andExpect(status().isCreated());
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
 
-        // 2. Login with wrong password
+        String demoCode = objectMapper.readTree(registerResponseJson).get("demoCode").asText();
+
+        // 2. Verify 2FA so user is active
+        com.fintrack.auth.dto.Verify2faRequest verifyRequest = new com.fintrack.auth.dto.Verify2faRequest("fail@example.com", demoCode);
+        mockMvc.perform(post("/api/auth/verify-2fa")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(verifyRequest)))
+                .andExpect(status().isOk());
+
+        // 3. Login with wrong password
         LoginRequest loginRequest = new LoginRequest("fail@example.com", "wrong_guess");
         
-        // This will natively throw 401 because we haven't mapped it to a 200 via global exception handler if it leaks out.
-        // Actually, Spring Security might map it to 403 Forbidden by default if not strictly 401'd. 
-        // We'll see if the tests pass.
         mockMvc.perform(post("/api/auth/login")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(loginRequest)))

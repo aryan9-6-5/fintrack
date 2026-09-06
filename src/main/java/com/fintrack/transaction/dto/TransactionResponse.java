@@ -20,6 +20,7 @@ public class TransactionResponse {
     private String category;
     @Schema(description = "Optional description", example = "Lunch at cafe")
     private String description;
+    @com.fasterxml.jackson.annotation.JsonProperty("isFlagged")
     @Schema(description = "Whether the transaction is flagged for fraud", example = "false")
     private boolean isFlagged;
     @Schema(description = "Creation timestamp", example = "2026-03-18T22:00:00Z")

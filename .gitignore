@@ -21,6 +21,12 @@ log/
 
 # Environment config
 .env
+.env.local
+
+# Local DB & Scratch
+data/
+test_output.txt
+main.java
 
 private/
 system/

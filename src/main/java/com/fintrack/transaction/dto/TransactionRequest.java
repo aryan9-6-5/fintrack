@@ -22,4 +22,7 @@ public class TransactionRequest {
     private String category;
 
     private String description;
+
+    private String date;
 }
+

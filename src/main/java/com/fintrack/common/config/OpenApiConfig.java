@@ -14,7 +14,7 @@ import org.springframework.context.annotation.Configuration;
         info = @Info(
                 title = "FinTrack API",
                 version = "1.0.0",
-                description = "Personal finance REST API — JWT-authenticated, PostgreSQL-backed, deployed on AWS.",
+                description = "Personal finance REST API — JWT-authenticated, PostgreSQL-backed. The public demo keeps its data in memory.",
                 contact = @Contact(name = "FinTrack Support")
         ),
         tags = {

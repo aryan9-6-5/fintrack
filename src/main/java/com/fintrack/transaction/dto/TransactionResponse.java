@@ -1,5 +1,6 @@
 package com.fintrack.transaction.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fintrack.transaction.TransactionType;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
@@ -20,8 +21,14 @@ public class TransactionResponse {
     private String category;
     @Schema(description = "Optional description", example = "Lunch at cafe")
     private String description;
-    @Schema(description = "Whether the transaction is flagged for fraud", example = "false")
     private boolean isFlagged;
     @Schema(description = "Creation timestamp", example = "2026-03-18T22:00:00Z")
     private LocalDateTime createdAt;
+
+    // Without the explicit name, Jackson drops the "is" and clients never see the documented field.
+    @JsonProperty("isFlagged")
+    @Schema(description = "Whether the transaction is flagged for fraud", example = "false")
+    public boolean isFlagged() {
+        return isFlagged;
+    }
 }

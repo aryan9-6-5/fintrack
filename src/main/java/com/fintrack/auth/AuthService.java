@@ -3,6 +3,7 @@ package com.fintrack.auth;
 import com.fintrack.auth.dto.AuthResponse;
 import com.fintrack.auth.dto.LoginRequest;
 import com.fintrack.auth.dto.RegisterRequest;
+import com.fintrack.common.exception.EmailTakenException;
 import com.fintrack.common.security.JwtUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -21,7 +22,7 @@ public class AuthService {
 
     public AuthResponse register(RegisterRequest request) {
         if (authRepository.existsByEmail(request.getEmail())) {
-            throw new IllegalArgumentException("Email is already registered");
+            throw new EmailTakenException();
         }
 
         User user = new User();

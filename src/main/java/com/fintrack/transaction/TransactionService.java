@@ -68,7 +68,7 @@ public class TransactionService {
 
         transactionMapper.updateEntityFromRequest(request, transaction);
 
-        BigDecimal average = transactionRepository.getAverageAmountByUserId(user.getId());
+        BigDecimal average = transactionRepository.getAverageAmountExcluding(user.getId(), id);
         boolean isFraud = fraudDetectionService.isFraudulent(request.getAmount(), average);
         transaction.setFlagged(isFraud);
 

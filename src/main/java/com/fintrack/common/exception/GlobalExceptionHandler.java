@@ -46,8 +46,8 @@ public class GlobalExceptionHandler {
         return new ResponseEntity<>(apiError, HttpStatus.BAD_REQUEST);
     }
 
-    @ExceptionHandler(EmailTakenException.class)
-    public ResponseEntity<ApiErrorResponse> handleEmailTaken(EmailTakenException ex, HttpServletRequest request) {
+    @ExceptionHandler({EmailTakenException.class, BadStatementException.class})
+    public ResponseEntity<ApiErrorResponse> handleRefusedRequest(Exception ex, HttpServletRequest request) {
         return buildErrorResponse(ex, HttpStatus.BAD_REQUEST, request);
     }
 

@@ -1,98 +1,114 @@
 const $ = (id) => document.getElementById(id);
-const samples = [['Groceries', 640], ['Metro', 120], ['Dinner', 850], ['Electricity', 1100], ['Books', 450], ['Groceries', 590]];
 const money = (n) => '₹' + Number(n).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+const day = (d) => new Date(d + 'T00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 let token = '';
-let payments = [];
 
-async function call(path, body) {
+function showStart() {
+  token = '';
+  $('account').hidden = true;
+  $('intro').hidden = false;
+}
+
+async function call(path, { method = 'GET', body, type = 'application/json' } = {}) {
   const res = await fetch('/api' + path, {
-    method: body ? 'POST' : 'GET',
-    headers: { 'Content-Type': 'application/json', ...(token && { Authorization: 'Bearer ' + token }) },
-    body: body && JSON.stringify(body),
+    method, body,
+    headers: { ...(body && { 'Content-Type': type }), ...(token && { Authorization: 'Bearer ' + token }) },
   });
   if (res.status === 401) {
     // The server slept and forgot this account.
-    token = '';
-    $('account').hidden = true;
-    $('intro').hidden = false;
-    throw new Error('The demo went to sleep and cleared your account. Press Try it for a new one.');
+    showStart();
+    throw new Error('The demo went to sleep and erased your data. Please start again.');
   }
-  const data = await res.json();
+  if (res.status === 204) return null;
+  const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.message || 'That did not work. Please try again.');
   return data;
 }
 
-const add = (category, amount) => call('/transactions', { category, amount, type: 'EXPENSE' });
-const usual = () => payments.length ? payments.reduce((sum, p) => sum + p.amount, 0) / payments.length : 0;
+function element(tag, text, className) {
+  const e = document.createElement(tag);
+  e.textContent = text;
+  if (className) e.className = className;
+  return e;
+}
 
-function row(name, amount, flagged) {
+function row(name, value) {
   const li = document.createElement('li');
-  const label = document.createElement('span');
-  label.textContent = name;
-  li.append(label);
-  if (flagged) {
-    const tag = document.createElement('span');
-    tag.className = 'tag';
-    tag.textContent = 'Flagged';
-    li.append(tag);
-  }
-  const value = document.createElement('b');
-  value.textContent = money(amount);
-  li.append(value);
+  li.append(element('span', name), element('b', value));
   return li;
 }
 
-async function refresh() {
-  let summary;
-  [payments, summary] = await Promise.all([call('/transactions'), call('/transactions/summary')]);
-  payments.sort((a, b) => b.id - a.id);
-  summary.sort((a, b) => b.totalAmount - a.totalAmount);
-  $('list').replaceChildren(...payments.map((p) => row(p.category, p.amount, p.isFlagged)));
-  $('summary').replaceChildren(...summary.map((s) => row(s.category, s.totalAmount)));
-  $('total').textContent = money(payments.reduce((sum, p) => sum + p.amount, 0));
-  $('usual').textContent = 'Your usual payment is ' + money(Math.round(usual())) + '.';
+const explain = {
+  DOUBLE_CHARGE: (a) => ['Charged twice?', `${money(a.amount)} was taken two times within a day.`],
+  PRICE_RISE: (a) => ['Price went up', `From ${money(a.comparedWith)} to ${money(a.amount)} a month. That is ${money((a.amount - a.comparedWith) * 12)} more a year.`],
+  UNUSUAL_AMOUNT: (a) => ['Unusual amount', `${money(a.amount)}, when ${money(a.comparedWith)} is normal.`],
+  NEW_AND_LARGE: (a) => ['New and large', `${money(a.amount)} to a place you had not paid before.`],
+};
+
+function alertCard(a) {
+  const [title, detail] = explain[a.type](a);
+  const li = document.createElement('li');
+  li.append(element('p', title, 'what'), element('p', a.merchant, 'who'), element('p', detail), element('p', day(a.date)));
+  return li;
 }
 
-async function addAndExplain(category, amount) {
-  const before = usual();
-  const saved = await add(category, amount);
-  await refresh();
-  $('message').className = saved.isFlagged ? 'flag' : '';
-  $('message').textContent = saved.isFlagged
-    ? `Flagged. ${money(amount)} is ${(amount / before).toFixed(1)} times your usual ${money(Math.round(before))}.`
-    : `Added. ${money(amount)} is close enough to your usual amount.`;
-}
-
-function run(button, busy, work) {
-  return async (event) => {
-    event.preventDefault();
-    const text = button.textContent;
-    button.disabled = true;
-    button.textContent = busy;
-    $('status').textContent = '';
-    try {
-      await work();
-    } catch (e) {
-      $('status').textContent = e instanceof TypeError ? 'Could not reach the server. Check your connection and try again.' : e.message;
-    }
-    button.disabled = false;
-    button.textContent = text;
-  };
-}
-
-$('start').addEventListener('click', run($('start'), 'Opening…', async () => {
+async function analyse(file) {
   const id = crypto.randomUUID();
-  token = (await call('/auth/register', { email: `demo-${id}@example.com`, password: id })).token;
-  for (const [category, amount] of samples) await add(category, amount);
-  $('message').textContent = '';
-  await refresh();
+  token = '';
+  token = (await call('/auth/register', { method: 'POST', body: JSON.stringify({ email: `demo-${id}@example.com`, password: id }) })).token;
+  const result = await call('/statements', { method: 'POST', body: file, type: 'text/csv' });
+  const [insights, summary, payments] = await Promise.all([call('/insights'), call('/transactions/summary'), call('/transactions')]);
+
+  const n = insights.alerts.length;
+  $('headline').textContent = n ? `${n} thing${n > 1 ? 's' : ''} to check.` : 'Nothing looks wrong.';
+  const dates = payments.map((p) => p.date).sort();
+  $('read').textContent = `Read ${result.imported} payments, ${day(dates[0])} to ${day(dates.at(-1))}.`
+    + (result.skipped ? ` ${result.skipped} could not be read.` : '')
+    + (n ? ' These are hints, so check them before you complain to anyone.' : '');
+  $('alerts').replaceChildren(...insights.alerts.map(alertCard));
+
+  const monthly = insights.monthlyPayments;
+  $('monthly').replaceChildren(...monthly.map((m) => row(m.merchant, money(m.amount))));
+  $('yearly').textContent = monthly.length
+    ? `That is ${money(monthly.reduce((sum, m) => sum + m.perYear, 0))} a year.`
+    : 'Nothing found. It needs at least three months of the same payment.';
+  const income = new Set(payments.filter((p) => p.type === 'INCOME').map((p) => p.category));
+  $('summary').replaceChildren(...summary.filter((s) => !income.has(s.category))
+    .sort((a, b) => b.totalAmount - a.totalAmount).map((s) => row(s.category, money(s.totalAmount))));
+
   $('intro').hidden = true;
   $('account').hidden = false;
   scrollTo(0, 0);
+  $('headline').focus({ preventScroll: true });
+}
+
+async function run(control, busy, work) {
+  const text = control.textContent;
+  control.textContent = busy;
+  control.classList.add('busy');
+  $('status').textContent = '';
+  try {
+    await work();
+  } catch (e) {
+    $('status').textContent = e instanceof TypeError ? 'Could not reach the server. Check your connection and try again.' : e.message;
+  }
+  control.textContent = text;
+  control.classList.remove('busy');
+}
+
+$('sample').addEventListener('click', () => run($('sample'), 'Reading…', async () => {
+  const sample = await fetch('/sample.csv');
+  await analyse(await sample.arrayBuffer());
 }));
-$('surprise').addEventListener('click', run($('surprise'), 'Adding…', () => addAndExplain('Phone', 9000)));
-$('form').addEventListener('submit', run($('form').querySelector('button'), 'Adding…', async () => {
-  const data = new FormData($('form'));
-  await addAndExplain(data.get('category').trim(), Number(data.get('amount')));
-  $('form').reset();
+$('file').addEventListener('change', () => {
+  const file = $('file').files[0];
+  if (!file) return;
+  run(document.querySelector('label[for=file]'), 'Reading…', async () => {
+    if (file.size > 1_000_000) throw new Error('The file is too large. The limit is 1 MB.');
+    await analyse(await file.arrayBuffer());
+  }).then(() => { $('file').value = ''; });
+});
+$('erase').addEventListener('click', () => run($('erase'), 'Deleting…', async () => {
+  await call('/account', { method: 'DELETE' });
+  showStart();
 }));

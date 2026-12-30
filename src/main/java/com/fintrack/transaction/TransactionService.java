@@ -24,6 +24,17 @@ public class TransactionService {
     private final TransactionMapper transactionMapper;
     private final FraudDetectionService fraudDetectionService;
 
+    private static final long NO_TRANSACTION = -1L;
+    private static final int ENOUGH_IN_CATEGORY = 2;
+
+    /** Compare rent with rent. Fall back to all spending only while a category is new. */
+    private BigDecimal usualAmount(User user, TransactionRequest request, Long excludedId) {
+        long inCategory = transactionRepository.countInCategory(user.getId(), request.getType(), request.getCategory(), excludedId);
+        return inCategory >= ENOUGH_IN_CATEGORY
+                ? transactionRepository.getCategoryAverage(user.getId(), request.getType(), request.getCategory(), excludedId)
+                : transactionRepository.getAverageAmount(user.getId(), request.getType(), excludedId);
+    }
+
     private User getUserByEmail(String email) {
         return authRepository.findByEmail(email)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
@@ -36,7 +47,7 @@ public class TransactionService {
         Transaction transaction = transactionMapper.toEntity(request);
         transaction.setUser(user);
 
-        BigDecimal average = transactionRepository.getAverageAmountByUserId(user.getId());
+        BigDecimal average = usualAmount(user, request, NO_TRANSACTION);
         boolean isFraud = fraudDetectionService.isFraudulent(request.getAmount(), average);
         transaction.setFlagged(isFraud);
 
@@ -68,7 +79,7 @@ public class TransactionService {
 
         transactionMapper.updateEntityFromRequest(request, transaction);
 
-        BigDecimal average = transactionRepository.getAverageAmountExcluding(user.getId(), id);
+        BigDecimal average = usualAmount(user, request, id);
         boolean isFraud = fraudDetectionService.isFraudulent(request.getAmount(), average);
         transaction.setFlagged(isFraud);
 

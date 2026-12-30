@@ -96,6 +96,11 @@
             <scope>test</scope>
         </dependency>
         <dependency>
+            <groupId>org.apache.commons</groupId>
+            <artifactId>commons-csv</artifactId>
+            <version>1.12.0</version>
+        </dependency>
+        <dependency>
             <groupId>com.h2database</groupId>
             <artifactId>h2</artifactId>
             <!-- Tests and the public demo. Real data uses PostgreSQL. -->
@@ -173,6 +178,8 @@
                                     <includes>
                                         <include>com.fintrack.fraud</include>
                                         <include>com.fintrack.transaction</include>
+                                        <include>com.fintrack.statement</include>
+                                        <include>com.fintrack.insight</include>
                                     </includes>
                                     <limits>
                                         <limit>

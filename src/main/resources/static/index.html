@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FinTrack: spot the payment that looks wrong</title>
-<meta name="description" content="A Java and Spring Boot API that tracks spending and flags unusual amounts. Try it with a throwaway account.">
+<title>FinTrack: find the charges you missed</title>
+<meta name="description" content="Upload a bank statement and see double charges, price rises, monthly payments and unusual amounts. Built with Java and Spring Boot.">
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="app.css">
 </head>
@@ -17,39 +17,32 @@
 
 <main>
   <section id="intro">
-    <h1>Spot the payment that looks wrong.</h1>
-    <p>FinTrack records your spending and flags anything at three times your usual amount or more.</p>
-    <button id="start">Try it</button>
-    <p class="note">Opens a throwaway account with sample spending. Nothing is kept.</p>
+    <h1>Find the charges you missed.</h1>
+    <p>Give FinTrack a bank statement. It points out double charges, price rises and amounts that don't fit.</p>
+    <div class="actions">
+      <button id="sample">Try a sample statement</button>
+      <label class="button quiet" for="file">Upload a CSV</label>
+      <input id="file" type="file" accept=".csv,.tsv,.txt,text/csv" class="unseen">
+    </div>
+    <p class="note">This is a public demo. Your file is read on the server, kept in memory only, and erased when you press Delete or the server sleeps.</p>
   </section>
 
   <section id="account" hidden>
-    <div class="top">
-      <div>
-        <p class="label">Spent so far</p>
-        <p id="total"></p>
-        <p id="usual"></p>
-      </div>
-      <button id="surprise">Add a ₹9,000 phone</button>
-    </div>
-    <p id="message" role="status"></p>
-
+    <h1 id="headline" tabindex="-1"></h1>
+    <p id="read"></p>
+    <ul id="alerts"></ul>
     <div class="columns">
       <div>
-        <h2>Payments</h2>
-        <ul id="list"></ul>
+        <h2>You pay every month</h2>
+        <ul id="monthly"></ul>
+        <p id="yearly"></p>
       </div>
       <div>
-        <h2>By category</h2>
+        <h2>Where it went</h2>
         <ul id="summary"></ul>
-        <h2>Add your own</h2>
-        <form id="form">
-          <label>What for <input name="category" required maxlength="40" autocomplete="off"></label>
-          <label>Amount in ₹ <input name="amount" type="number" inputmode="decimal" min="0.01" max="99999999" step="0.01" required></label>
-          <button>Add</button>
-        </form>
       </div>
     </div>
+    <button id="erase" class="quiet">Delete and start again</button>
   </section>
 </main>
 <p id="status" role="alert"></p>

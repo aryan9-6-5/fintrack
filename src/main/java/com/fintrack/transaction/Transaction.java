@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
@@ -37,6 +38,14 @@ public class Transaction {
     @Column
     private String description;
 
+    /** Who was paid. Worked out from the bank's text for imported rows. */
+    @Column
+    private String merchant;
+
+    /** The day of the payment, which can be long before the row was created. */
+    @Column
+    private LocalDate occurredOn;
+
     @Column(nullable = false)
     @Builder.Default
     private boolean isFlagged = false;
@@ -47,5 +56,8 @@ public class Transaction {
     @PrePersist
     protected void onCreate() {
         createdAt = LocalDateTime.now();
+        if (occurredOn == null) {
+            occurredOn = createdAt.toLocalDate();
+        }
     }
 }

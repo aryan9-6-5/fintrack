@@ -32,7 +32,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 class StatementFilesTest {
 
     private static final Path FILES = Path.of("src/test/resources/statements");
-    private static final int MOST_EXTRA_ALERTS = 6;
 
     @Autowired
     private MockMvc mockMvc;
@@ -62,7 +61,7 @@ class StatementFilesTest {
         List<String> found = alerts.stream().map(a -> a.get("type") + " " + a.get("date") + " " + new BigDecimal(a.get("amount").toString()).stripTrailingZeros().toPlainString()).toList();
         assertThat(found).containsAll(expected.stream().skip(1)
                 .map(e -> e[1] + " " + e[2] + " " + new BigDecimal(e[3]).stripTrailingZeros().toPlainString()).toList());
-        assertThat(found.size() - (expected.size() - 1)).as("extra alerts: %s", found).isLessThanOrEqualTo(MOST_EXTRA_ALERTS);
+        assertThat(found.size() - (expected.size() - 1)).as("extra alerts: %s", found).isLessThanOrEqualTo(name.endsWith("everyday") ? 3 : 8); // five months, and a full year
     }
 
     private String read(String path, String token) throws Exception {

@@ -127,7 +127,7 @@ class TransactionServiceTest {
         when(transactionRepository.findByIdAndUserId(100L, 1L)).thenReturn(Optional.of(entity));
         
         request.setAmount(new BigDecimal("3000"));
-        when(transactionRepository.getAverageAmountByUserId(1L)).thenReturn(new BigDecimal("100"));
+        when(transactionRepository.getAverageAmountExcluding(1L, 100L)).thenReturn(new BigDecimal("100"));
         when(fraudDetectionService.isFraudulent(new BigDecimal("3000"), new BigDecimal("100"))).thenReturn(true);
         when(transactionRepository.save(entity)).thenReturn(entity);
         when(transactionMapper.toResponse(entity)).thenReturn(responseDto);

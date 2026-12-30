@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FinTrack: spot the payment that looks wrong</title>
+<meta name="description" content="A Java and Spring Boot API that tracks spending and flags unusual amounts. Try it with a throwaway account.">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+  <a class="name" href="/">FinTrack</a>
+  <a href="/swagger-ui.html">API page</a>
+  <a href="https://github.com/aryan9-6-5/fintrack">Code</a>
+</header>
+
+<main>
+  <section id="intro">
+    <h1>Spot the payment that looks wrong.</h1>
+    <p>FinTrack records your spending and flags anything at three times your usual amount or more.</p>
+    <button id="start">Try it</button>
+    <p class="note">Opens a throwaway account with sample spending. Nothing is kept.</p>
+  </section>
+
+  <section id="account" hidden>
+    <div class="top">
+      <div>
+        <p class="label">Spent so far</p>
+        <p id="total"></p>
+        <p id="usual"></p>
+      </div>
+      <button id="surprise">Add a ₹9,000 phone</button>
+    </div>
+    <p id="message" role="status"></p>
+
+    <div class="columns">
+      <div>
+        <h2>Payments</h2>
+        <ul id="list"></ul>
+      </div>
+      <div>
+        <h2>By category</h2>
+        <ul id="summary"></ul>
+        <h2>Add your own</h2>
+        <form id="form">
+          <label>What for <input name="category" required maxlength="40" autocomplete="off"></label>
+          <label>Amount in ₹ <input name="amount" type="number" inputmode="decimal" min="0.01" max="99999999" step="0.01" required></label>
+          <button>Add</button>
+        </form>
+      </div>
+    </div>
+  </section>
+</main>
+<p id="status" role="alert"></p>
+<noscript>This page needs JavaScript. The <a href="/swagger-ui.html">API page</a> lists every call.</noscript>
+<script src="app.js"></script>
+</body>
+</html>

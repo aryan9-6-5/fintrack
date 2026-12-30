@@ -1,0 +1,19 @@
+# The public demo on Vercel: the same application with an in-memory database.
+FROM maven:3.9-eclipse-temurin-17 AS builder
+WORKDIR /app
+COPY pom.xml .
+RUN mvn -B -q dependency:go-offline
+COPY src ./src
+RUN mvn -B -q package -DskipTests && java -Djarmode=tools -jar target/fintrack-*.jar extract --destination out && mv out/fintrack-*.jar out/app.jar
+
+FROM eclipse-temurin:17-jre-jammy
+WORKDIR /app
+COPY --from=builder /app/out/ ./
+# A signing key made during the build: every copy of the server shares it, nobody has to handle it,
+# and it changes with each deployment.
+RUN head -c 48 /dev/urandom | base64 -w0 > jwt.key
+ENV SPRING_PROFILES_ACTIVE=demo
+# Practice run that records the loaded classes, so the real start is faster.
+RUN JWT_SECRET=$(cat jwt.key) java -XX:ArchiveClassesAtExit=app.jsa -Dspring.context.exit=onRefresh -jar app.jar > /dev/null
+EXPOSE 80
+CMD ["sh", "-c", "JWT_SECRET=$(cat jwt.key) exec java -XX:SharedArchiveFile=app.jsa -XX:TieredStopAtLevel=1 -jar app.jar"]

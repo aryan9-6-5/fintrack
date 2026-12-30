@@ -20,7 +20,11 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
     @Query("SELECT COALESCE(AVG(t.amount), 0) FROM Transaction t WHERE t.user.id = :userId")
     BigDecimal getAverageAmountByUserId(@Param("userId") Long userId);
 
-    @Query("SELECT new com.fintrack.transaction.dto.CategorySummaryResponse(t.category, SUM(t.amount), COUNT(t)) " +
+    /** The average of the other transactions, so an edited amount is not compared with itself. */
+    @Query("SELECT COALESCE(AVG(t.amount), 0) FROM Transaction t WHERE t.user.id = :userId AND t.id <> :transactionId")
+    BigDecimal getAverageAmountExcluding(@Param("userId") Long userId, @Param("transactionId") Long transactionId);
+
+    @Query("SELECT new com.fintrack.transaction.dto.CategorySummaryResponse(t.category, SUM(t.amount)) " +
            "FROM Transaction t " +
            "WHERE t.user.id = :userId " +
            "AND (:month IS NULL OR MONTH(t.createdAt) = :month) " +

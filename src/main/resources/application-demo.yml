@@ -1,0 +1,19 @@
+# The public demo: no database server. Data lives in memory and is gone when the server sleeps.
+spring:
+  datasource:
+    url: jdbc:h2:mem:demo;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: create
+    open-in-view: false
+  main:
+    lazy-initialization: true
+server:
+  port: ${PORT:80}
+  forward-headers-strategy: framework
+jwt:
+  secret: ${JWT_SECRET}
+  expiration-ms: 3600000

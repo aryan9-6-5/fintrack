@@ -2,7 +2,7 @@
 
 Personal finance REST API with JWT authentication, PostgreSQL persistence, and a rule that flags unusual payments.
 
-**Live demo: https://fintrack-demo.vercel.app** ([API page](https://fintrack-demo.vercel.app/swagger-ui.html)). It is the same application with an in-memory database, so demo accounts disappear when the server sleeps (about 5 minutes without visitors). Do not enter real data.
+**Live demo: https://fintrack-spring.vercel.app** ([API page](https://fintrack-spring.vercel.app/swagger-ui.html)). It is the same application with an in-memory database, so demo accounts disappear when the server sleeps (about 5 minutes without visitors). Do not enter real data.
 
 ![Java](https://img.shields.io/badge/java-%23ED8B00.svg?style=for-the-badge&logo=openjdk&logoColor=white) 
 ![Spring](https://img.shields.io/badge/spring-%236DB33F.svg?style=for-the-badge&logo=spring&logoColor=white) 

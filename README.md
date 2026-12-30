@@ -1,6 +1,6 @@
 # FinTrack API 📊
 
-Personal finance REST API with JWT authentication, and bank statement import. It finds the charges people miss.
+Upload a bank statement and find the charges you missed. A Java and Spring Boot API with JWT login and PostgreSQL.
 
 **Live demo: https://fintrack-spring.vercel.app** ([API page](https://fintrack-spring.vercel.app/swagger-ui.html)). It is the same application with an in-memory database, so demo accounts disappear when the server sleeps (about 5 minutes without visitors). Do not enter real data.
 
@@ -8,7 +8,7 @@ Personal finance REST API with JWT authentication, and bank statement import. It
 ![Spring](https://img.shields.io/badge/spring-%236DB33F.svg?style=for-the-badge&logo=spring&logoColor=white) 
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-316192?style=for-the-badge&logo=postgresql&logoColor=white) 
 ![Docker](https://img.shields.io/badge/docker-%230db7ed.svg?style=for-the-badge&logo=docker&logoColor=white) 
-![AWS](https://img.shields.io/badge/AWS-%23FF9900.svg?style=for-the-badge&logo=amazon-aws&logoColor=white) 
+
 ![GitHub Actions](https://img.shields.io/badge/github%20actions-%232671E5.svg?style=for-the-badge&logo=githubactions&logoColor=white)
 
 ## What it does

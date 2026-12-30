@@ -1,8 +1,8 @@
 # FinTrack API 📊
 
-Personal finance REST API with JWT authentication, PostgreSQL persistence, and automated fraud detection.
+Personal finance REST API with JWT authentication, PostgreSQL persistence, and a rule that flags unusual payments.
 
-**Not hosted at the moment.** It ran on AWS EC2 until the server was turned off. Start it locally with one command (below) and open the Swagger page.
+**Live demo: https://fintrack-demo.vercel.app** ([API page](https://fintrack-demo.vercel.app/swagger-ui.html)). It is the same application with an in-memory database, so demo accounts disappear when the server sleeps (about 5 minutes without visitors). Do not enter real data.
 
 ![Java](https://img.shields.io/badge/java-%23ED8B00.svg?style=for-the-badge&logo=openjdk&logoColor=white) 
 ![Spring](https://img.shields.io/badge/spring-%236DB33F.svg?style=for-the-badge&logo=spring&logoColor=white) 
@@ -59,8 +59,12 @@ mvn clean test jacoco:report
 ```
 Access the report at `target/site/jacoco/index.html`.
 
-## Deployment Notes
-- **Hosting**: previously AWS EC2 with Docker. Currently off.
-- **Database**: PostgreSQL (RDS).
-- **CI/CD**: GitHub Actions automates testing and compilation.
+## Deployment
+- **Demo**: `Dockerfile.vercel` runs on Vercel with the `demo` profile (H2 in memory, no database server). Every push to `main` deploys it.
+- **With a real database**: `Dockerfile` and `docker-compose.yml` use PostgreSQL. It ran on AWS EC2 until that server was turned off. The `prod` profile checks the tables but does not create them, so create them first.
+- **Checks**: GitHub Actions runs the tests, builds the demo image and calls it (`scripts/smoke.sh`).
 - **Health**: `/actuator/health`
+
+## Known limits
+- The flag compares a payment with the average of all your transactions, income included, so a large salary makes it less sensitive.
+- Spring Boot 3.5.16 is the last free 3.x release. Moving to 4.x is the next upgrade.

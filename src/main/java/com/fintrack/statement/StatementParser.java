@@ -139,7 +139,7 @@ class StatementParser {
         // Without a debit or credit mark, a minus sign means money out. If nothing is negative, it is a list of spending.
         boolean signed = c.amount >= 0 && records.stream().map(r -> money(cell(r, c.amount))).anyMatch(m -> m != null && m.signum() < 0);
         boolean monthFirst = monthFirst(records, c);
-        boolean hasBalances = 2 * records.stream().filter(r -> money(cell(r, c.balance)) != null).count() > records.size();
+        boolean hasBalances = 2 * records.stream().filter(r -> money(cell(r, c.balance)) != null).count() >= records.size();
         List<StatementRow> rows = new ArrayList<>();
         List<Long> skipped = new ArrayList<>();
         for (CSVRecord record : records) {

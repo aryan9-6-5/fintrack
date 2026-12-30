@@ -44,7 +44,7 @@ class StatementParser {
     record Parsed(List<StatementRow> rows, List<Long> skippedRows) {
     }
 
-    private record Columns(int date, int description, int amount, int debit, int credit, int type) {
+    private record Columns(int date, int description, int amount, int debit, int credit, int type, int balance, int width) {
         boolean usable() {
             return date >= 0 && description >= 0 && (amount >= 0 || debit >= 0);
         }
@@ -106,12 +106,13 @@ class StatementParser {
     }
 
     private Columns columns(CSVRecord header) {
-        int date = -1, description = -1, amount = -1, debit = -1, credit = -1, type = -1;
+        int date = -1, description = -1, amount = -1, debit = -1, credit = -1, type = -1, balance = -1;
         for (int i = 0; i < header.size(); i++) {
             String name = header.get(i).toLowerCase(Locale.ROOT);
             boolean out = name.matches(".*\\b(debit|withdrawals?|dr|paid out)\\b.*");
             boolean in = name.matches(".*\\b(credit|deposits?|cr|paid in)\\b.*");
-            if (name.contains("balance")) {
+            if (name.contains("balance") || name.equals("bal")) {
+                balance = balance < 0 ? i : balance;
                 continue;
             }
             if ((out && in) || name.equals("type") || name.equals("transaction type")) {
@@ -128,7 +129,7 @@ class StatementParser {
                 amount = i;
             }
         }
-        return new Columns(date, description, amount, debit, credit, type);
+        return new Columns(date, description, amount, debit, credit, type, balance, header.size());
     }
 
     private Parsed rows(List<CSVRecord> records, Columns c) {
@@ -138,11 +139,12 @@ class StatementParser {
         // Without a debit or credit mark, a minus sign means money out. If nothing is negative, it is a list of spending.
         boolean signed = c.amount >= 0 && records.stream().map(r -> money(cell(r, c.amount))).anyMatch(m -> m != null && m.signum() < 0);
         boolean monthFirst = monthFirst(records, c);
+        boolean hasBalances = 2 * records.stream().filter(r -> money(cell(r, c.balance)) != null).count() >= records.size();
         List<StatementRow> rows = new ArrayList<>();
         List<Long> skipped = new ArrayList<>();
         for (CSVRecord record : records) {
             LocalDate date = date(cell(record, c.date), monthFirst);
-            StatementRow row = date == null ? null : row(record, c, date, signed);
+            StatementRow row = date == null || isShifted(record, c, hasBalances) ? null : row(record, c, date, signed);
             if (row != null) {
                 rows.add(row);
             } else if (!isBalanceLine(record, c) && (date != null || looksLikePayment(record, c))) {
@@ -194,6 +196,22 @@ class StatementParser {
     private boolean monthFirst(List<CSVRecord> records, Columns c) {
         List<String> dates = records.stream().map(r -> cell(r, c.date)).filter(d -> d.matches("\\d{1,2}[/-]\\d{1,2}[/-]\\d{2,4}.*")).toList();
         return dates.stream().anyMatch(d -> date(d, false) == null) && dates.stream().allMatch(d -> date(d, true) != null);
+    }
+
+    /**
+     * A lost or extra separator moves every later cell, and then the account balance can pass for the payment.
+     * Reporting the row as unreadable is better than inventing a payment.
+     */
+    private boolean isShifted(CSVRecord record, Columns c, boolean hasBalances) {
+        if (hasBalances && money(cell(record, c.balance)) == null) {
+            return true;
+        }
+        for (int i = c.width; i < record.size(); i++) {
+            if (!record.get(i).isBlank()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private boolean isBalanceLine(CSVRecord record, Columns c) {

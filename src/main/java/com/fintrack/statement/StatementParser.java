@@ -11,6 +11,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -56,13 +57,12 @@ class StatementParser {
         if (file.length > MAX_BYTES) {
             throw new BadStatementException("The file is too large. The limit is 1 MB.");
         }
-        String text = new String(file, StandardCharsets.UTF_8);
-        if (text.startsWith("\uFEFF")) {
-            text = text.substring(1);
-        }
+        String text = text(file);
         if (text.indexOf('\0') >= 0 || text.startsWith("%PDF") || text.startsWith("PK")) {
             throw new BadStatementException("This is not a CSV file. Download the statement as CSV and try again.");
         }
+        // Some banks write ="1,250.00" so that Excel leaves the value alone.
+        text = text.replaceAll("(?m)(^|[,\t;|])=(\"[^\"\n]*\")", "$1$2");
         for (char separator : new char[]{',', '\t', ';', '|'}) {
             List<CSVRecord> records = split(text, separator);
             for (int i = 0; i < Math.min(records.size(), HEADER_SEARCH); i++) {
@@ -75,12 +75,33 @@ class StatementParser {
         throw new BadStatementException("Could not find the table. It needs columns for the date, the description and the amount.");
     }
 
+    /** Excel saves "Unicode text" as UTF-16. Everything else is read as UTF-8, or as Windows text when that fails. */
+    private static String text(byte[] file) {
+        if (file.length > 1 && (file[0] & 0xFF) == 0xFF && (file[1] & 0xFF) == 0xFE) {
+            return new String(file, 2, file.length - 2, StandardCharsets.UTF_16LE);
+        }
+        if (file.length > 1 && (file[0] & 0xFF) == 0xFE && (file[1] & 0xFF) == 0xFF) {
+            return new String(file, 2, file.length - 2, StandardCharsets.UTF_16BE);
+        }
+        String text = new String(file, StandardCharsets.UTF_8);
+        if (text.indexOf('\uFFFD') >= 0) {
+            text = new String(file, Charset.forName("windows-1252"));
+        }
+        return text.startsWith("\uFEFF") ? text.substring(1) : text;
+    }
+
     private List<CSVRecord> split(String text, char separator) {
         CSVFormat format = CSVFormat.DEFAULT.builder().setDelimiter(separator).setIgnoreEmptyLines(true).setTrim(true).build();
+        List<CSVRecord> records = split(text, format);
+        // A stray quote mark, as in 5" PIPE, breaks normal reading. Then treat quotes as ordinary letters.
+        return records.isEmpty() ? split(text, format.builder().setQuote(null).build()) : records;
+    }
+
+    private List<CSVRecord> split(String text, CSVFormat format) {
         try (CSVParser parser = CSVParser.parse(text, format)) {
             return parser.getRecords();
         } catch (IOException | UncheckedIOException | IllegalStateException e) {
-            return List.of(); // not this separator
+            return List.of();
         }
     }
 
@@ -94,7 +115,7 @@ class StatementParser {
                 continue;
             }
             if ((out && in) || name.equals("type") || name.equals("transaction type")) {
-                type = i;
+                type = type < 0 ? i : type; // a second one describes the balance
             } else if (out && debit < 0) {
                 debit = i;
             } else if (in && credit < 0) {
@@ -116,14 +137,15 @@ class StatementParser {
         }
         // Without a debit or credit mark, a minus sign means money out. If nothing is negative, it is a list of spending.
         boolean signed = c.amount >= 0 && records.stream().map(r -> money(cell(r, c.amount))).anyMatch(m -> m != null && m.signum() < 0);
+        boolean monthFirst = monthFirst(records, c);
         List<StatementRow> rows = new ArrayList<>();
         List<Long> skipped = new ArrayList<>();
         for (CSVRecord record : records) {
-            LocalDate date = date(cell(record, c.date));
+            LocalDate date = date(cell(record, c.date), monthFirst);
             StatementRow row = date == null ? null : row(record, c, date, signed);
             if (row != null) {
                 rows.add(row);
-            } else if (date != null || looksLikePayment(record, c)) {
+            } else if (!isBalanceLine(record, c) && (date != null || looksLikePayment(record, c))) {
                 skipped.add(record.getRecordNumber());
             }
         }
@@ -146,6 +168,9 @@ class StatementParser {
                 amount = money(cell(record, c.credit));
                 type = TransactionType.INCOME;
             }
+            if (amount != null && amount.signum() < 0) { // a minus in the debit column is money coming back
+                type = type == TransactionType.EXPENSE ? TransactionType.INCOME : TransactionType.EXPENSE;
+            }
         }
         if (amount == null && c.amount >= 0) {
             String raw = cell(record, c.amount);
@@ -165,6 +190,16 @@ class StatementParser {
         return new StatementRow(date, description.substring(0, Math.min(description.length(), 255)), amount.abs(), type);
     }
 
+    /** Day first, unless that fails somewhere and month first never does. */
+    private boolean monthFirst(List<CSVRecord> records, Columns c) {
+        List<String> dates = records.stream().map(r -> cell(r, c.date)).filter(d -> d.matches("\\d{1,2}[/-]\\d{1,2}[/-]\\d{2,4}.*")).toList();
+        return dates.stream().anyMatch(d -> date(d, false) == null) && dates.stream().allMatch(d -> date(d, true) != null);
+    }
+
+    private boolean isBalanceLine(CSVRecord record, Columns c) {
+        return cell(record, c.description).toLowerCase(Locale.ROOT).matches("(opening|closing) balance.*|b/f|c/f|(balance )?(brought|carried) forward.*");
+    }
+
     /** Footers such as "Statement summary" are not payments and need no warning. */
     private boolean looksLikePayment(CSVRecord record, Columns c) {
         return !cell(record, c.date).isEmpty() && !cell(record, c.description).isEmpty()
@@ -172,11 +207,17 @@ class StatementParser {
     }
 
     private String cell(CSVRecord record, int index) {
-        return index >= 0 && index < record.size() ? record.get(index).trim() : "";
+        if (index < 0 || index >= record.size()) {
+            return "";
+        }
+        return record.get(index).strip();
     }
 
-    static LocalDate date(String raw) {
+    static LocalDate date(String raw, boolean monthFirst) {
         String value = raw.replaceFirst("[T\\s]+\\d{1,2}:\\d{2}.*$", "").trim();
+        if (monthFirst) {
+            value = value.replaceFirst("^(\\d{1,2})([/-])(\\d{1,2})", "$3$2$1");
+        }
         for (DateTimeFormatter format : DATES) {
             try {
                 return LocalDate.parse(value, format);

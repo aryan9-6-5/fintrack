@@ -12,6 +12,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/insights")
 @RequiredArgsConstructor
@@ -26,11 +28,15 @@ public class InsightController {
     @Operation(summary = "Payments worth a second look", description = "Looks at all stored spending. Income is left out.")
     public Insights get(Authentication user) {
         Long userId = authRepository.findByEmail(user.getName()).orElseThrow(() -> new ResourceNotFoundException("User not found")).getId();
-        return finder.find(transactionRepository.findAllByUserIdAndType(userId, TransactionType.EXPENSE).stream()
+        return finder.find(payments(userId, TransactionType.EXPENSE), payments(userId, TransactionType.INCOME));
+    }
+
+    private List<Payment> payments(Long userId, TransactionType type) {
+        return transactionRepository.findAllByUserIdAndType(userId, type).stream()
                 .map(t -> new Payment(t.getId(),
                         t.getOccurredOn() != null ? t.getOccurredOn() : t.getCreatedAt().toLocalDate(),
                         t.getMerchant() != null && !t.getMerchant().isBlank() ? t.getMerchant() : t.getCategory(),
                         t.getCategory(), t.getAmount()))
-                .toList());
+                .toList();
     }
 }

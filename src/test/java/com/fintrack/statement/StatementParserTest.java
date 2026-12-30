@@ -89,11 +89,50 @@ class StatementParserTest {
             "UPI/DR/409812345678/City Metro/bank/metro@bank|City Metro|Travel",
             "POS 4160XXXXXXXX1234 URBAN BAZAAR|Urban Bazaar|Shopping",
             "ACH D-STREAMLY STREAMING-998877|Streamly Streaming|Entertainment",
-            "ATW-4160XXXXXXXX1234-S1AB1234-HYDERABAD|Cash withdrawal|Other",
+            "ATW-4160XXXXXXXX1234-S1AB1234-HYDERABAD|Cash withdrawal|Cash",
+            "UPI/409812345678/Payment from Ph/cornercafe@bank/Some Bank|Cornercafe|Other",
+            "UPI-PAYTM-paytmqr2810050501@paytm-1234-UPI|paytmqr2810050501@paytm|Other",
+            "TO TRANSFER-UPI/DR/409812345678/CITY MET/BANK/citymetro@bank/Paym--|City Met|Travel",
+            "URBAN BAZAAR HYDERABAD IN|Urban Bazaar|Shopping",
             "Tea|Tea|Other"})
     @DisplayName("Bank text becomes a name and a category")
     void names(String text, String merchant, String category) {
         assertThat(PaymentText.merchant(text)).isEqualTo(merchant);
         assertThat(PaymentText.category(text)).isEqualTo(category);
+    }
+
+    @Test
+    @DisplayName("A second Dr / Cr column belongs to the balance")
+    void twoMarkColumns() {
+        assertThat(parse("Date,Description,Amount,Dr / Cr,Balance,Dr / Cr\n04-03-2026,Tea,10,DR,90,CR\n").rows())
+                .extracting(StatementRow::type).containsExactly(EXPENSE);
+    }
+
+    @Test
+    @DisplayName("Values wrapped for Excel, stray quotes, balance lines and minus signs in the wrong column")
+    void oddRows() {
+        assertThat(parse("Date,Narration,Debit,Credit\n=\"01/08/2026\",=\"CAFE\",=\"1,250.00\",=\"\"\n").rows())
+                .containsExactly(row("2026-08-01", "CAFE", "1250.00", EXPENSE));
+        StatementParser.Parsed parsed = parse("Date,Narration,Debit,Credit\n01/08/2026,Opening balance,,\n02/08/2026,5\" PIPE,250,\n03/08/2026,Shop,-20,\n");
+        assertThat(parsed.skippedRows()).isEmpty();
+        assertThat(parsed.rows()).extracting(StatementRow::type).containsExactly(EXPENSE, INCOME);
+    }
+
+    @Test
+    @DisplayName("Month first dates are used only when day first cannot be right")
+    void monthFirst() {
+        assertThat(parse("Date,Description,Amount\n12/28/2026,Tea,1\n01/05/2026,Tea,1\n").rows())
+                .extracting(StatementRow::date).containsExactly(LocalDate.of(2026, 12, 28), LocalDate.of(2026, 1, 5));
+        assertThat(parse("Date,Description,Amount\n01/05/2026,Tea,1\n").rows())
+                .extracting(StatementRow::date).containsExactly(LocalDate.of(2026, 5, 1));
+    }
+
+    @Test
+    @DisplayName("Excel's Unicode text and Windows text")
+    void encodings() {
+        String text = "Date\tDescription\tAmount\n04-03-2026\tCaf\u00e9\t10\n";
+        for (byte[] file : new byte[][]{("\uFEFF" + text).getBytes(StandardCharsets.UTF_16LE), text.getBytes(java.nio.charset.Charset.forName("windows-1252"))}) {
+            assertThat(parser.parse(file).rows()).extracting(StatementRow::description).containsExactly("Caf\u00e9");
+        }
     }
 }

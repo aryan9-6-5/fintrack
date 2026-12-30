@@ -135,4 +135,18 @@ class StatementParserTest {
             assertThat(parser.parse(file).rows()).extracting(StatementRow::description).containsExactly("Caf\u00e9");
         }
     }
+
+    @Test
+    @DisplayName("A row that lost or gained a column is reported, so a balance never becomes a payment")
+    void shiftedRows() {
+        StatementParser.Parsed parsed = parse("""
+                Date,Narration,Debit,Credit,Balance
+                01/08/2026,Cafe,100,,9900
+                02/08/2026,Lost a comma,,9800
+                03/08/2026,Extra, comma,100,,9700
+                04/08/2026,Cafe,100,,9600,
+                """);
+        assertThat(parsed.rows()).extracting(StatementRow::amount).containsOnly(new BigDecimal("100.00")).hasSize(2);
+        assertThat(parsed.skippedRows()).containsExactly(3L, 4L);
+    }
 }

@@ -19,7 +19,7 @@ The harder people eat the same breakfast at the same price every day, pay rent o
 In the harder set, just over half are large first payments that happen to be fine, such as an insurance premium or a flight. The next largest group is fuel: two round ₹500 payments within a day look exactly like a double charge. The rest are unusually big shopping trips.
 
 ## Damaged files
-1,200 statements were damaged at random: cut short, bytes changed, quotes inserted, pieces deleted, saved as UTF-16, lines shuffled. None crashed the reader. 206 were refused with a message. In the others, rows that could not be read were counted and reported. A changed digit that still looks like a number cannot be noticed.
+1,200 statements were damaged at random: cut short, bytes changed, quotes inserted, pieces deleted, saved as UTF-16, lines shuffled. None crashed the reader. 260 were refused with a message. In the others, rows that could not be read were counted and reported. A row that lost or gained a column is now reported instead of read, because the account balance could pass for a payment: payments larger than any real one fell from 339 to 49 among about 143,000 rows. A changed digit that still looks like a number cannot be noticed.
 
 ## What testing changed
 - A second "Dr / Cr" column (for the balance) was read as the payment's, so all spending became income.

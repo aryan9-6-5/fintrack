@@ -9,6 +9,7 @@ import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 
 @Data
 public class TransactionRequest {
@@ -27,4 +28,10 @@ public class TransactionRequest {
 
     @Size(max = 255, message = "Description is too long")
     private String description;
+
+    @Size(max = 255, message = "Merchant is too long")
+    private String merchant;
+
+    /** Optional. Today when left out. */
+    private LocalDate date;
 }

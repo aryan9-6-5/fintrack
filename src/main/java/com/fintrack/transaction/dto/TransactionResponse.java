@@ -6,6 +6,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Data
@@ -21,6 +22,10 @@ public class TransactionResponse {
     private String category;
     @Schema(description = "Optional description", example = "Lunch at cafe")
     private String description;
+    @Schema(description = "Who was paid", example = "Corner Cafe")
+    private String merchant;
+    @Schema(description = "Day of the payment", example = "2026-12-30")
+    private LocalDate date;
     private boolean isFlagged;
     @Schema(description = "Creation timestamp", example = "2026-03-18T22:00:00Z")
     private LocalDateTime createdAt;

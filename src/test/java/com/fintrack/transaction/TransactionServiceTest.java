@@ -75,7 +75,7 @@ class TransactionServiceTest {
     void createTransaction() {
         when(authRepository.findByEmail(testEmail)).thenReturn(Optional.of(testUser));
         when(transactionMapper.toEntity(request)).thenReturn(entity);
-        when(transactionRepository.getAverageAmountByUserId(testUser.getId())).thenReturn(BigDecimal.ZERO);
+        when(transactionRepository.getAverageAmount(1L, TransactionType.EXPENSE, -1L)).thenReturn(BigDecimal.ZERO);
         when(fraudDetectionService.isFraudulent(request.getAmount(), BigDecimal.ZERO)).thenReturn(false);
         when(transactionRepository.save(entity)).thenReturn(entity);
         when(transactionMapper.toResponse(entity)).thenReturn(responseDto);
@@ -127,7 +127,7 @@ class TransactionServiceTest {
         when(transactionRepository.findByIdAndUserId(100L, 1L)).thenReturn(Optional.of(entity));
         
         request.setAmount(new BigDecimal("3000"));
-        when(transactionRepository.getAverageAmountExcluding(1L, 100L)).thenReturn(new BigDecimal("100"));
+        when(transactionRepository.getAverageAmount(1L, TransactionType.EXPENSE, 100L)).thenReturn(new BigDecimal("100"));
         when(fraudDetectionService.isFraudulent(new BigDecimal("3000"), new BigDecimal("100"))).thenReturn(true);
         when(transactionRepository.save(entity)).thenReturn(entity);
         when(transactionMapper.toResponse(entity)).thenReturn(responseDto);

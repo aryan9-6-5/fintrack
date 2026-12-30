@@ -13,6 +13,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.LocalDate;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -116,5 +118,62 @@ class ApiFlowTest {
     void unknownPath() throws Exception {
         mockMvc.perform(get("/nothing-here").header("Authorization", "Bearer " + token))
                 .andExpect(status().isNotFound());
+    }
+
+    private ResultActions upload(byte[] file) throws Exception {
+        return mockMvc.perform(post("/api/statements").header("Authorization", "Bearer " + token).contentType("text/csv").content(file));
+    }
+
+    private ResultActions read(String path) throws Exception {
+        return mockMvc.perform(get(path).header("Authorization", "Bearer " + token));
+    }
+
+    @Test
+    @DisplayName("The sample statement: four real problems found, and nothing else")
+    void sampleStatement() throws Exception {
+        byte[] sample = Files.readAllBytes(Path.of("src/main/resources/static/sample.csv"));
+        upload(sample).andExpect(status().isOk()).andExpect(jsonPath("$.skipped").value(0)).andExpect(jsonPath("$.alreadyThere").value(0));
+        read("/api/insights").andExpect(status().isOk())
+                .andExpect(jsonPath("$.alerts[*].type").value(org.hamcrest.Matchers.containsInAnyOrder(
+                        "NEW_AND_LARGE", "UNUSUAL_AMOUNT", "PRICE_RISE", "DOUBLE_CHARGE")))
+                .andExpect(jsonPath("$.monthlyPayments[*].merchant").value(org.hamcrest.Matchers.contains(
+                        "Rent Lakeview Homes", "Fithouse Gym", "Streamly Streaming", "Tunebox Music")));
+        upload(sample).andExpect(jsonPath("$.imported").value(0));
+        read("/api/transactions/summary?month=10&year=2026").andExpect(jsonPath("$[?(@.category=='Shopping')].totalAmount").value(2498.0));
+    }
+
+    @Test
+    @DisplayName("A file that is not a statement is a 400 with a reason")
+    void notAStatement() throws Exception {
+        upload("hello".getBytes()).andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").isNotEmpty());
+    }
+
+    @Test
+    @DisplayName("Regular rent is compared with rent, not with coffee, and a salary does not hide spending")
+    void comparesLikeWithLike() throws Exception {
+        add(transaction("100", "Food"));
+        add("{\"amount\":90000,\"type\":\"INCOME\",\"category\":\"Salary\"}").andExpect(jsonPath("$.isFlagged").value(false));
+        add(transaction("5000", "Rent")).andExpect(jsonPath("$.isFlagged").value(true));
+        add(transaction("5000", "Rent"));
+        add(transaction("5000", "Rent")).andExpect(jsonPath("$.isFlagged").value(false));
+    }
+
+    @Test
+    @DisplayName("The date and merchant can be given, and an edit without them keeps them")
+    void keepsDate() throws Exception {
+        String body = add("{\"amount\":5,\"type\":\"EXPENSE\",\"category\":\"Food\",\"merchant\":\"Cafe\",\"date\":\"2026-01-02\"}")
+                .andExpect(jsonPath("$.date").value("2026-01-02")).andReturn().getResponse().getContentAsString();
+        Integer id = JsonPath.read(body, "$.id");
+        mockMvc.perform(put("/api/transactions/" + id).header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON).content(transaction("6", "Food")))
+                .andExpect(jsonPath("$.date").value("2026-01-02")).andExpect(jsonPath("$.merchant").value("Cafe"));
+    }
+
+    @Test
+    @DisplayName("Deleting the account removes it, and its token stops working")
+    void deleteAccount() throws Exception {
+        add(transaction("10", "Food"));
+        mockMvc.perform(delete("/api/account").header("Authorization", "Bearer " + token)).andExpect(status().isNoContent());
+        read("/api/transactions").andExpect(status().isUnauthorized());
     }
 }

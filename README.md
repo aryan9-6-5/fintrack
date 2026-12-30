@@ -1,8 +1,8 @@
 # FinTrack API 📊
 
-Production-grade personal finance REST API with JWT authentication, PostgreSQL persistence, and automated fraud detection.
+Personal finance REST API with JWT authentication, PostgreSQL persistence, and automated fraud detection.
 
-**Live Swagger UI:** [http://18.234.231.225:8080/swagger-ui.html](http://18.234.231.225:8080/swagger-ui.html)
+**Not hosted at the moment.** It ran on AWS EC2 until the server was turned off. Start it locally with one command (below) and open the Swagger page.
 
 ![Java](https://img.shields.io/badge/java-%23ED8B00.svg?style=for-the-badge&logo=openjdk&logoColor=white) 
 ![Spring](https://img.shields.io/badge/spring-%236DB33F.svg?style=for-the-badge&logo=spring&logoColor=white) 
@@ -16,7 +16,7 @@ Production-grade personal finance REST API with JWT authentication, PostgreSQL p
 - **Transaction Management**: Full CRUD for income and expenses with strict user data isolation.
 - **Fraud Detection**: Automated flagging of suspicious transactions (3x historical average).
 - **Category Summaries**: Per-month and per-year financial breakdown by category.
-- **Production-Ready Ops**: Actuator health monitoring, Swagger documentation, and automated CI/CD.
+- **Operations**: Actuator health monitoring, Swagger documentation, and automated CI/CD.
 
 ## Quick Start
 1. **Clone & Environment**:
@@ -60,7 +60,7 @@ mvn clean test jacoco:report
 Access the report at `target/site/jacoco/index.html`.
 
 ## Deployment Notes
-- **Hosting**: AWS EC2 with Docker.
+- **Hosting**: previously AWS EC2 with Docker. Currently off.
 - **Database**: PostgreSQL (RDS).
 - **CI/CD**: GitHub Actions automates testing and compilation.
-- **Health**: [http://18.234.231.225:8080/actuator/health](http://18.234.231.225:8080/actuator/health)
+- **Health**: `/actuator/health`

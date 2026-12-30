@@ -13,9 +13,9 @@ Upload a bank statement and find the charges you missed. A Java and Spring Boot 
 
 ## What it does
 Upload a bank statement (CSV) and it points out:
-- **Double charges**: the same amount to the same place within a day. Places where that happens often, such as a metro, are treated as a habit.
+- **Double charges**: the same amount to the same place within a day. A price paid often, such as a metro fare or a daily breakfast, is treated as a habit, and refunded charges are left out.
 - **Price rises**: a monthly payment that now costs more, with both prices.
-- **Unusual amounts**: three times what you normally pay *at that place*, or for that kind of place. Rent is compared with rent.
+- **Unusual amounts**: three times what you normally pay *at that place*, or at similar places for food and groceries. Rent is compared with rent.
 - **New and large**: a first payment far above your normal spending.
 - **Monthly payments**: everything you pay at a steady price each month, and what it costs a year.
 
@@ -74,7 +74,7 @@ Access the report at `target/site/jacoco/index.html`.
 - **Health**: `/actuator/health`
 
 ## Known limits
-- The rules were tested on hand-written cases and one made-up statement, not on real people's statements. How often they are right on real data is not known yet.
+- Tested on made-up statements only, not on real people's. The method, scores and remaining false alarms are in [docs/EVALUATION.md](docs/EVALUATION.md).
 - CSV and text files only. PDF and Excel statements are refused with a message.
 - Categories come from a list of words, so many shops land in "Other".
 - Without a debit or credit mark, a list with no minus signs is read as spending only.
